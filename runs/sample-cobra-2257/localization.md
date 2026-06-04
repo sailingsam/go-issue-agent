@@ -1,0 +1,16 @@
+## Root cause
+In `completions.go`, `getCompletions()` performs a "would this be an extra arg?" check by calling `finalCmd.ParseFlags(append(finalArgs, "--"))` at `completions.go:369`. The `append(finalArgs, "--")` reuses `finalArgs`' backing array whenever it has spare capacity. Because `finalArgs` is derived (via `Traverse`/`Find` sub-slicing) from the slice cobra was given for the `__complete` command — which still shares the backing array of `os.Args` — the appended `"--"` is written into the next slot of `os.Args` instead of into a fresh slice, clobbering the real argument (e.g. `os.Args[2]` `"x"` becomes `"--"`). The deliberate throwaway parse on line 369 is the only place that appends to these args, so it is the sole culprit; line 373's `ParseFlags(finalArgs)` does not append.
+
+## Files to change
+- `completions.go` — at line 369, stop appending into the shared backing array. Append `"--"` to a copy of `finalArgs` (e.g. a full-slice expression `finalArgs[:len(finalArgs):len(finalArgs)]`, or an explicitly allocated/copied slice) so neither `finalArgs` nor `os.Args` is mutated. `finalArgs` itself must remain untouched because it is reused on line 373.
+- `completions_test.go` — add a regression test (e.g. `TestCompletionDoesNotModifyArgs`) that drives completion through the existing `executeCommand(c, ShellCompRequestCmd, ...)` helper with `TraverseChildren = true` and a `ValidArgsFunction`, capturing the `args` slice the function receives (and/or asserting that the input args/`os.Args`-style slice still contains its original last element rather than `"--"`). Model it on `TestValidArgsCompletionInGo` (`completions_test.go:322`).
+
+## Relevant context
+- `getCompletions()` (`completions.go:316`) computes `toComplete := args[len(args)-1]` and `trimmedArgs := args[:len(args)-1]`, then obtains `finalCmd, finalArgs` from `c.Root().Traverse(trimmedArgs)` (when `TraverseChildren` is set) or `rootCmd.Find(trimmedArgs)`. These slices are sub-slices of the args cobra received and can alias `os.Args` (set in `command.go:1105-1106`), so they retain capacity beyond their length.
+- The double-parse logic (lines 368–381) intentionally compares `finalCmd.Flags().NArg()` after parsing with the trailing `"--"` (`newArgCount`) vs. without it (`realArgCount`) to decide `flagCompletion`. The fix must preserve this behaviour — i.e. the throwaway parse must still see `finalArgs` followed by `"--"`; only the in-place mutation of the backing array must be eliminated.
+- `checkIfFlagCompletion(finalCmd, finalArgs, toComplete)` (`completions.go:362`) may re-slice/return a new `finalArgs`, but downstream code (line 373) still relies on `finalArgs` being intact, reinforcing that line 369 must not alter it.
+- Follow existing slice-copy conventions in the file and keep the change minimal; the `_ =` discard of the parse error on line 369 is intentional and should stay.
+
+## How to validate
+- Run the completions package tests from the repo root: `go test ./... -run Completion` (or simply `go test ./...`), and specifically exercise the new test, e.g. `go test . -run TestCompletionDoesNotModifyArgs -v`.
+- Project lint/build per the repo `Makefile`: `make test` (and `make lint` if golangci-lint is available) to match CI.

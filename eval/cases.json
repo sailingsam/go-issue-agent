@@ -1,0 +1,12 @@
+[
+  {
+    "issue": "spf13/cobra#2257",
+    "pr": 2356,
+    "note": "Completions modify os.Args — slice-aliasing bug in completions.go; fix + regression test."
+  },
+  {
+    "issue": "spf13/cobra#2323",
+    "pr": 2325,
+    "note": "Trivial: change minUsagePadding from var to const in command.go."
+  }
+]

@@ -1,0 +1,13 @@
+=== Validation (attempt 1) — PASS ===
+[PASS] build
+$ go build ./...
+
+[PASS] test .
+$ go test .
+ok  	github.com/spf13/cobra	0.186s
+
+[PASS] gofmt
+all touched files formatted
+
+[PASS] vet .
+$ go vet .

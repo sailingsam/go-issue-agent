@@ -1,0 +1,51 @@
+diff --git a/completions.go b/completions.go
+index 89d2eeb..939e557 100644
+--- a/completions.go
++++ b/completions.go
+@@ -366,7 +366,7 @@ func (c *Command) getCompletions(args []string) (*Command, []Completion, ShellCo
+ 	// if -- was already set or interspersed is false and there is already one arg then
+ 	// the extra added -- is counted as arg.
+ 	flagCompletion := true
+-	_ = finalCmd.ParseFlags(append(finalArgs, "--"))
++	_ = finalCmd.ParseFlags(append(finalArgs[:len(finalArgs):len(finalArgs)], "--"))
+ 	newArgCount := finalCmd.Flags().NArg()
+ 
+ 	// Parse the flags early so we can check if required flags are set
+diff --git a/completions_test.go b/completions_test.go
+index ec7b907..f7cac76 100644
+--- a/completions_test.go
++++ b/completions_test.go
+@@ -373,6 +373,33 @@ func TestValidArgsCompletionInGo(t *testing.T) {
+ 	}
+ }
+ 
++func TestCompletionDoesNotModifyArgs(t *testing.T) {
++	rootCmd := &Command{
++		Use:              "root",
++		TraverseChildren: true,
++		ValidArgsFunction: func(cmd *Command, args []string, toComplete string) ([]Completion, ShellCompDirective) {
++			return nil, ShellCompDirectiveDefault
++		},
++	}
++
++	// Keep a reference to the args slice so we can detect if completion mutates
++	// its backing array (see https://github.com/spf13/cobra/issues/2257).
++	args := []string{ShellCompRequestCmd, "x"}
++
++	buf := new(bytes.Buffer)
++	rootCmd.SetOut(buf)
++	rootCmd.SetErr(buf)
++	rootCmd.SetArgs(args)
++
++	if _, err := rootCmd.ExecuteC(); err != nil {
++		t.Errorf("Unexpected error: %v", err)
++	}
++
++	if args[1] != "x" {
++		t.Errorf("completion modified args: expected %q, got %q", "x", args[1])
++	}
++}
++
+ func TestValidArgsAndCmdCompletionInGo(t *testing.T) {
+ 	rootCmd := &Command{
+ 		Use:       "root",

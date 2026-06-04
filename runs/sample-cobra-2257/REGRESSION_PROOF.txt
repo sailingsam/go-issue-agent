@@ -1,0 +1,29 @@
+Regression-test discrimination check for spf13/cobra#2257
+=========================================================
+
+Claim in pr.md: the added test TestCompletionDoesNotModifyArgs fails before the
+fix and passes after. Verified empirically in the cloned repo on the work branch:
+
+# 1. Restore the PRE-FIX source for completions.go, keep the new test:
+$ git checkout f2878bab8c96 -- completions.go
+$ go test -run TestCompletionDoesNotModifyArgs -v .
+=== RUN   TestCompletionDoesNotModifyArgs
+    completions_test.go:399: completion modified args: expected "x", got "--"
+--- FAIL: TestCompletionDoesNotModifyArgs (0.00s)
+FAIL
+FAIL	github.com/spf13/cobra	0.002s
+
+# 2. Restore the fix:
+$ git checkout HEAD -- completions.go
+$ go test -run TestCompletionDoesNotModifyArgs -v .
+=== RUN   TestCompletionDoesNotModifyArgs
+--- PASS: TestCompletionDoesNotModifyArgs (0.00s)
+PASS
+ok  	github.com/spf13/cobra
+
+Conclusion: the test genuinely reproduces the bug (it observes os.Args being
+mutated to "--" on the pre-fix commit) and is fixed by the change. It is not a
+vacuous test that passes regardless of the fix.
+
+Base commit (pre-fix): f2878bab8c96afd6e36968af96343b35dbb82a82
+Closing PR (real):      https://github.com/spf13/cobra/pull/2356

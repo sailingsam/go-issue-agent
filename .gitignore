@@ -1,0 +1,8 @@
+node_modules/
+.env
+# Cloned target repos live here at runtime; never commit them.
+workdir/
+# Per-run artifacts are gitignored by default, except the committed sample run.
+runs/*
+!runs/.gitkeep
+!runs/sample-*/

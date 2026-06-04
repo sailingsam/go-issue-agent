@@ -1,0 +1,31 @@
+diff --git a/command.go b/command.go
+index 7dfee35..c05fed4 100644
+--- a/command.go
++++ b/command.go
+@@ -557,7 +557,7 @@ func (c *Command) FlagErrorFunc() (f func(*Command, error) error) {
+ 	}
+ }
+ 
+-var minUsagePadding = 25
++const minUsagePadding = 25
+ 
+ // UsagePadding return padding for the usage.
+ func (c *Command) UsagePadding() int {
+diff --git a/command_test.go b/command_test.go
+index a86e57f..03d9f9a 100644
+--- a/command_test.go
++++ b/command_test.go
+@@ -1974,6 +1974,13 @@ func TestUsageWithGroup(t *testing.T) {
+ 	checkStringContains(t, output, "\ngroup2\n  cmd2")
+ }
+ 
++func TestUsagePadding(t *testing.T) {
++	c := &Command{Use: "root"}
++	if got := c.UsagePadding(); got != minUsagePadding {
++		t.Errorf("expected %d, got %d", minUsagePadding, got)
++	}
++}
++
+ func TestUsageHelpGroup(t *testing.T) {
+ 	var rootCmd = &Command{Use: "root", Short: "test", Run: emptyRun}
+ 	rootCmd.CompletionOptions.DisableDefaultCmd = true

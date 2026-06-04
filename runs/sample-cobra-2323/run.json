@@ -1,0 +1,49 @@
+{
+  "issue": "spf13/cobra#2323",
+  "startedAt": "2026-06-03T20:21:44.157Z",
+  "stages": {
+    "checkout": {
+      "baseSha": "117698a604b65e80a1ad5b76df67b604bcd992e0",
+      "source": "parent of PR #2325 merge commit",
+      "closingPR": {
+        "number": 2325,
+        "url": "https://github.com/spf13/cobra/pull/2325",
+        "merged": true,
+        "mergeCommitSha": "fc81d2003469e2a5c440306d04a6d82a54065979"
+      },
+      "branch": "go-issue-agent/fix-2323"
+    },
+    "localize": {
+      "toolCalls": 6
+    },
+    "plan": {
+      "toolCalls": 1
+    },
+    "implement": {
+      "toolCalls": 8
+    },
+    "validate": {
+      "ok": true,
+      "checks": [
+        {
+          "name": "build",
+          "ok": true
+        },
+        {
+          "name": "test .",
+          "ok": true
+        },
+        {
+          "name": "gofmt",
+          "ok": true
+        },
+        {
+          "name": "vet .",
+          "ok": true
+        }
+      ]
+    }
+  },
+  "finishedAt": "2026-06-03T20:23:29.592Z",
+  "ok": true
+}
